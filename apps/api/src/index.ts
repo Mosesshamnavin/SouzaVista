@@ -63,14 +63,14 @@ app.use(errorHandler);
 // ============================================
 const server = app.listen(env.API_PORT, () => {
   console.info(`
-  ╔════════════════════════════════════════════╗
-  ║     🏠 SouzaVista API Server               ║
-  ║                                            ║
-  ║  ➜ API:    http://localhost:${env.API_PORT}/api       ║
-  ║  ➜ Docs:   http://localhost:${env.API_PORT}/api-docs  ║
-  ║  ➜ Health: http://localhost:${env.API_PORT}/api/health║
-  ║  ➜ Env:    ${env.NODE_ENV.padEnd(28)}    ║
-  ╚════════════════════════════════════════════╝
+  ╔═════════════════════════════════════════════╗
+  ║     🏠 SouzaVista API Server                ║
+  ║                                             ║
+  ║  ➜ API:    http://localhost:${env.API_PORT}/api        ║
+  ║  ➜ Docs:   http://localhost:${env.API_PORT}/api-docs   ║
+  ║  ➜ Health: http://localhost:${env.API_PORT}/api/health ║
+  ║  ➜ Env:    ${env.NODE_ENV.padEnd(28)}     ║
+  ╚═════════════════════════════════════════════╝
   `);
 });
 

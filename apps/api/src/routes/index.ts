@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import authRoutes from './auth.routes';
 
 const router = Router();
 
@@ -23,8 +24,8 @@ router.get('/health', (_req, res) => {
   });
 });
 
-// Auth routes — Phase 3
-// router.use('/auth', authRouter);
+// Auth routes
+router.use('/auth', authRoutes);
 
 // Property routes — Phase 4
 // router.use('/properties', propertyRouter);
