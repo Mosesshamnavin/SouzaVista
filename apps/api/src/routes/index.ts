@@ -27,7 +27,8 @@ router.get('/health', (_req, res) => {
 // Auth routes
 router.use('/auth', authRoutes);
 
-// Property routes — Phase 4
-// router.use('/properties', propertyRouter);
+// Property routes
+import propertyRoutes from './property.routes';
+router.use('/properties', propertyRoutes);
 
 export default router;

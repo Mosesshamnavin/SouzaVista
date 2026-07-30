@@ -1,6 +1,25 @@
-// ============================================
-// Placeholder: Property Validators (Zod schemas)
-// Will be implemented in Phase 4
-// ============================================
+import { z } from 'zod';
+import { PropertyType, ListingType } from '@souzavista/shared';
 
-export {};
+const propertyTypeEnum = z.nativeEnum(PropertyType, {
+  errorMap: () => ({ message: 'Invalid property type' }),
+});
+
+const listingTypeEnum = z.nativeEnum(ListingType, {
+  errorMap: () => ({ message: 'Invalid listing type' }),
+});
+
+export const createPropertySchema = z.object({
+  title: z.string().trim().min(5, 'Title must be at least 5 characters').max(200, 'Title is too long'),
+  description: z.string().trim().min(20, 'Description must be at least 20 characters'),
+  city: z.string().trim().min(2, 'City is required').max(100),
+  locality: z.string().trim().min(2, 'Locality is required').max(200),
+  property_type: propertyTypeEnum,
+  bedrooms: z.coerce.number().int().min(0, 'Bedrooms cannot be negative'),
+  bathrooms: z.coerce.number().int().min(0, 'Bathrooms cannot be negative'),
+  area_sqft: z.coerce.number().int().positive('Area must be positive'),
+  price: z.coerce.number().int().positive('Price must be positive'),
+  listing_type: listingTypeEnum,
+});
+
+export const updatePropertySchema = createPropertySchema.partial();
