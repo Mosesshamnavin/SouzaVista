@@ -16,7 +16,7 @@ export async function createProperty(
   const images = (files || []).map((file, index) => {
     // Determine the URL depending on the environment (local disk vs S3)
     const url = env.isProd && env.UPLOAD_DIR.includes('s3') // naive check for S3 demo purposes
-      ? file.location // if using multer-s3, it adds 'location'
+      ? (file as any).location // if using multer-s3, it adds 'location'
       : `/uploads/${file.filename}`;
 
     return {

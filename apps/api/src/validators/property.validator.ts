@@ -35,4 +35,5 @@ export const propertyQuerySchema = z.object({
   sort: z.enum(['price_asc', 'price_desc', 'newest']).optional().default('newest'),
   cursor: z.string().trim().optional(),
   limit: z.coerce.number().int().min(1).max(50).optional().default(20),
+  owner_id: z.string().uuid().optional(),
 });

@@ -10,7 +10,7 @@ export const createInquiry = asyncHandler(async (req: Request, res: Response) =>
   }
 
   const result = await inquiryService.createInquiry({
-    property_id: req.params.propertyId,
+    property_id: req.params.propertyId as string,
     user_id: req.user.userId,
     message: req.body.message,
     contact_phone: req.body.contact_phone,

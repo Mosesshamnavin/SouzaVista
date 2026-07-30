@@ -87,7 +87,7 @@ export async function findById(id: string): Promise<PropertyDetail | null> {
 import { QueryBuilder } from '../utils/query-builder';
 
 export async function findAll(filters: any): Promise<{ data: PropertyListItem[]; next_cursor: string | null }> {
-  const { city, property_type, listing_type, min_price, max_price, bedrooms, search, sort, cursor, limit = 20 } = filters;
+  const { city, property_type, listing_type, min_price, max_price, bedrooms, search, sort, cursor, limit = 20, owner_id } = filters;
 
   const qb = new QueryBuilder(`
     SELECT 
@@ -98,7 +98,15 @@ export async function findAll(filters: any): Promise<{ data: PropertyListItem[];
     FROM properties p
   `);
 
-  qb.whereRaw("p.status = 'active'");
+  if (owner_id) {
+    // If owner_id is provided, they can see their deleted properties too? 
+    // Usually yes, or at least we don't strict filter by 'active' only if viewing own dashboard.
+    // Let's just filter by owner_id and exclude deleted
+    qb.whereRaw("p.status != 'deleted'");
+    qb.where('p.owner_id = #', owner_id);
+  } else {
+    qb.whereRaw("p.status = 'active'");
+  }
 
   // Filters
   qb.where('p.city = #', city);

@@ -1,0 +1,255 @@
+'use client';
+
+import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
+import { Search, Filter, Loader2 } from 'lucide-react';
+import { apiClient } from '@/lib/api-client';
+import PropertyCard from '@/components/PropertyCard';
+
+interface Property {
+  id: string;
+  title: string;
+  city: string;
+  locality: string;
+  price: number;
+  bedrooms: number;
+  bathrooms: number;
+  area_sqft: number;
+  property_type: string;
+  listing_type: string;
+  images?: string[];
+}
+
+export default function PropertiesPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Filter states
+  const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || '');
+  const [city, setCity] = useState(searchParams.get('city') || '');
+  const [propertyType, setPropertyType] = useState(searchParams.get('property_type') || '');
+  const [listingType, setListingType] = useState(searchParams.get('listing_type') || '');
+  const [minPrice, setMinPrice] = useState(searchParams.get('min_price') || '');
+  const [sort, setSort] = useState(searchParams.get('sort') || 'newest');
+
+  const fetchProperties = useCallback(async (isLoadMore = false, cursorOverride?: string | null) => {
+    try {
+      if (isLoadMore) {
+        setIsLoadingMore(true);
+      } else {
+        setIsLoading(true);
+      }
+      setError(null);
+
+      // Build query string
+      const params = new URLSearchParams();
+      if (searchTerm) params.append('search', searchTerm);
+      if (city) params.append('city', city);
+      if (propertyType) params.append('property_type', propertyType);
+      if (listingType) params.append('listing_type', listingType);
+      if (minPrice) params.append('min_price', minPrice);
+      if (sort) params.append('sort', sort);
+      if (isLoadMore && cursorOverride) params.append('cursor', cursorOverride);
+
+      const response = await apiClient.get<any>(`/properties?${params.toString()}`);
+      
+      const resultData = response.data.data; // This is the payload from sendSuccess
+      
+      if (isLoadMore) {
+        setProperties(prev => [...prev, ...resultData.data]);
+      } else {
+        setProperties(resultData.data);
+      }
+      
+      setNextCursor(resultData.next_cursor);
+    } catch (err: any) {
+      setError(err.message || 'Failed to fetch properties');
+    } finally {
+      setIsLoading(false);
+      setIsLoadingMore(false);
+    }
+  }, [searchTerm, city, propertyType, listingType, minPrice, sort]);
+
+  // Fetch on mount or when filter dependencies change (excluding text input to prevent every keystroke fetching)
+  useEffect(() => {
+    fetchProperties(false);
+  }, [sort, city, propertyType, listingType, fetchProperties]);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    // Update URL to make it shareable
+    const params = new URLSearchParams(searchParams.toString());
+    if (searchTerm) params.set('search', searchTerm);
+    else params.delete('search');
+    router.push(`${pathname}?${params.toString()}`);
+    
+    fetchProperties(false);
+  };
+
+  const handleLoadMore = () => {
+    if (nextCursor) {
+      fetchProperties(true, nextCursor);
+    }
+  };
+
+  return (
+    <div className="flex flex-col lg:flex-row gap-8">
+      {/* Sidebar Filters */}
+      <aside className="w-full lg:w-72 flex-shrink-0">
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 sticky top-24">
+          <div className="flex items-center gap-2 mb-6 pb-4 border-b border-gray-100">
+            <Filter className="h-5 w-5 text-gray-700" />
+            <h2 className="text-lg font-bold text-gray-900">Filters</h2>
+          </div>
+
+          <form onSubmit={handleSearchSubmit} className="space-y-6">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Keywords</label>
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="e.g. pool, luxury..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                />
+                <Search className="h-4 w-4 text-gray-400 absolute left-3 top-3" />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">City</label>
+              <select
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                className="w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-blue-500 focus:border-blue-500"
+              >
+                <option value="">Any City</option>
+                <option value="Mumbai">Mumbai</option>
+                <option value="Delhi">Delhi</option>
+                <option value="Bangalore">Bangalore</option>
+                <option value="Pune">Pune</option>
+                <option value="Chennai">Chennai</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Property Type</label>
+              <select
+                value={propertyType}
+                onChange={(e) => setPropertyType(e.target.value)}
+                className="w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-blue-500 focus:border-blue-500"
+              >
+                <option value="">Any Type</option>
+                <option value="apartment">Apartment</option>
+                <option value="house">House</option>
+                <option value="villa">Villa</option>
+                <option value="commercial">Commercial</option>
+                <option value="plot">Plot</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Listing Type</label>
+              <select
+                value={listingType}
+                onChange={(e) => setListingType(e.target.value)}
+                className="w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-blue-500 focus:border-blue-500"
+              >
+                <option value="">Buy & Rent</option>
+                <option value="sale">For Sale</option>
+                <option value="rent">For Rent</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Min Price (₹)</label>
+              <input
+                type="number"
+                placeholder="e.g. 5000000"
+                value={minPrice}
+                onChange={(e) => setMinPrice(e.target.value)}
+                className="w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-blue-500 focus:border-blue-500"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md transition-colors"
+            >
+              Apply Filters
+            </button>
+          </form>
+        </div>
+      </aside>
+
+      {/* Property Grid */}
+      <div className="flex-1">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-2xl font-bold text-gray-900">
+            {properties.length > 0 ? 'Available Properties' : 'No properties found'}
+          </h1>
+          
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-gray-500">Sort by:</span>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              className="border-none bg-transparent text-gray-900 font-medium focus:ring-0 cursor-pointer"
+            >
+              <option value="newest">Newest First</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+            </select>
+          </div>
+        </div>
+
+        {error && (
+          <div className="bg-red-50 text-red-700 p-4 rounded-md mb-6 border border-red-200">
+            {error}
+          </div>
+        )}
+
+        {isLoading ? (
+          <div className="flex justify-center items-center h-64">
+            <Loader2 className="h-8 w-8 text-blue-600 animate-spin" />
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+              {properties.map((property) => (
+                <PropertyCard key={property.id} property={property} />
+              ))}
+            </div>
+
+            {nextCursor && (
+              <div className="mt-12 flex justify-center">
+                <button
+                  onClick={handleLoadMore}
+                  disabled={isLoadingMore}
+                  className="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 font-medium py-2 px-6 rounded-md shadow-sm transition-colors flex items-center gap-2 disabled:opacity-50"
+                >
+                  {isLoadingMore ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  {isLoadingMore ? 'Loading...' : 'Load More'}
+                </button>
+              </div>
+            )}
+            
+            {!nextCursor && properties.length > 0 && (
+              <div className="mt-12 text-center text-gray-500 text-sm">
+                You've reached the end of the list.
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
