@@ -23,3 +23,16 @@ export const createPropertySchema = z.object({
 });
 
 export const updatePropertySchema = createPropertySchema.partial();
+
+export const propertyQuerySchema = z.object({
+  city: z.string().trim().optional(),
+  property_type: propertyTypeEnum.optional(),
+  listing_type: listingTypeEnum.optional(),
+  min_price: z.coerce.number().int().min(0).optional(),
+  max_price: z.coerce.number().int().min(0).optional(),
+  bedrooms: z.coerce.number().int().min(0).optional(),
+  search: z.string().trim().optional(),
+  sort: z.enum(['price_asc', 'price_desc', 'newest']).optional().default('newest'),
+  cursor: z.string().trim().optional(),
+  limit: z.coerce.number().int().min(1).max(50).optional().default(20),
+});

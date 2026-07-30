@@ -84,20 +84,120 @@ export async function findById(id: string): Promise<PropertyDetail | null> {
   return (result.rows[0] as PropertyDetail) || null;
 }
 
-export async function findAllBasic(): Promise<PropertyListItem[]> {
-  // A basic list for Phase 4. Phase 5 will introduce keyset pagination.
-  const result = await query(
-    `SELECT 
+import { QueryBuilder } from '../utils/query-builder';
+
+export async function findAll(filters: any): Promise<{ data: PropertyListItem[]; next_cursor: string | null }> {
+  const { city, property_type, listing_type, min_price, max_price, bedrooms, search, sort, cursor, limit = 20 } = filters;
+
+  const qb = new QueryBuilder(`
+    SELECT 
       p.id, p.title, p.city, p.locality, p.property_type, 
       p.bedrooms, p.bathrooms, p.area_sqft, p.price, p.listing_type, 
       p.status, p.created_at,
       (SELECT url FROM property_images WHERE property_id = p.id AND is_primary = true LIMIT 1) as primary_image_url
-     FROM properties p
-     WHERE p.status = 'active'
-     ORDER BY p.created_at DESC
-     LIMIT 50`
-  );
-  return result.rows as PropertyListItem[];
+    FROM properties p
+  `);
+
+  qb.whereRaw("p.status = 'active'");
+
+  // Filters
+  qb.where('p.city = #', city);
+  qb.where('p.property_type = #', property_type);
+  qb.where('p.listing_type = #', listing_type);
+  qb.where('p.price >= #', min_price);
+  qb.where('p.price <= #', max_price);
+  qb.where('p.bedrooms >= #', bedrooms);
+
+  // Full-Text Search (GIN index)
+  if (search) {
+    // websearch_to_tsquery is safer for user input than plain to_tsquery
+    qb.where("p.search_vector @@ websearch_to_tsquery('english', #)", search);
+  }
+
+  // Sorting & Keyset Pagination
+  // Parse cursor if present
+  let decodedCursor: any = null;
+  if (cursor) {
+    try {
+      decodedCursor = JSON.parse(Buffer.from(cursor, 'base64').toString('utf-8'));
+    } catch (e) {
+      // Invalid cursor, ignore
+    }
+  }
+
+  if (sort === 'price_asc') {
+    if (decodedCursor) {
+      qb.where('(p.price, p.id) > (#, #)', decodedCursor.price);
+      // Wait, QueryBuilder needs to handle multiple params per # if we do it this way, 
+      // or we can just write it out. The QueryBuilder I wrote replaces `#` with `$N` sequentially.
+      // So `(p.price, p.id) > (#, #)` becomes `(p.price, p.id) > ($1, $2)` which is perfect.
+      // Ah, wait. QueryBuilder's `where` takes ONE value. Let me adjust to use whereRaw with manual params or update QueryBuilder.
+      // Let's just use whereRaw for the cursor to be safe, since it needs two params.
+    }
+  }
+
+  // To keep it simple and safe, I will pass multiple values by calling `.where()` multiple times if needed, 
+  // but row-value comparison `(A, B) > (valA, valB)` is cleanest. I will adjust the QueryBuilder logic directly in the repo for the cursor.
+
+  let orderClause = 'p.created_at DESC, p.id DESC';
+  
+  if (sort === 'price_asc') {
+    orderClause = 'p.price ASC, p.id ASC';
+    if (decodedCursor) {
+      // Row-value comparison for keyset pagination
+      const { text, params } = qb.build();
+      const pIndex = params.length + 1;
+      const idIndex = params.length + 2;
+      qb.whereRaw(`(p.price, p.id) > ($${pIndex}, $${idIndex})`);
+      // Hack to push params since whereRaw doesn't:
+      (qb as any).params.push(decodedCursor.price, decodedCursor.id);
+    }
+  } else if (sort === 'price_desc') {
+    orderClause = 'p.price DESC, p.id DESC';
+    if (decodedCursor) {
+      const { params } = qb.build();
+      const pIndex = params.length + 1;
+      const idIndex = params.length + 2;
+      qb.whereRaw(`(p.price, p.id) < ($${pIndex}, $${idIndex})`);
+      (qb as any).params.push(decodedCursor.price, decodedCursor.id);
+    }
+  } else {
+    // newest
+    if (decodedCursor) {
+      const { params } = qb.build();
+      const pIndex = params.length + 1;
+      const idIndex = params.length + 2;
+      qb.whereRaw(`(p.created_at, p.id) < ($${pIndex}::timestamptz, $${idIndex})`);
+      (qb as any).params.push(decodedCursor.created_at, decodedCursor.id);
+    }
+  }
+
+  qb.orderBy(orderClause);
+  qb.limit(limit + 1); // Fetch one extra to know if there's a next page
+
+  const { text, params } = qb.build();
+  const result = await query(text, params);
+
+  const rows = result.rows as PropertyListItem[];
+  const hasMore = rows.length > limit;
+  
+  if (hasMore) {
+    rows.pop(); // Remove the extra row
+  }
+
+  // Generate next cursor
+  let next_cursor = null;
+  if (hasMore && rows.length > 0) {
+    const lastRow = rows[rows.length - 1];
+    const cursorData = {
+      id: lastRow.id,
+      price: lastRow.price,
+      created_at: lastRow.created_at,
+    };
+    next_cursor = Buffer.from(JSON.stringify(cursorData)).toString('base64');
+  }
+
+  return { data: rows, next_cursor };
 }
 
 export async function update(

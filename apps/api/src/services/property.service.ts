@@ -37,8 +37,8 @@ export async function createProperty(
   return await propertyRepo.findById(propertyId);
 }
 
-export async function getPropertiesBasic() {
-  return await propertyRepo.findAllBasic();
+export async function getProperties(filters: any) {
+  return await propertyRepo.findAll(filters);
 }
 
 export async function getPropertyDetail(id: string) {

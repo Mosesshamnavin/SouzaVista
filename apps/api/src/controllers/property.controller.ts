@@ -22,8 +22,7 @@ export const createProperty = asyncHandler(async (req: Request, res: Response) =
 });
 
 export const getProperties = asyncHandler(async (req: Request, res: Response) => {
-  // Phase 4: Basic list. Phase 5: Pagination/Filtering
-  const result = await propertyService.getPropertiesBasic();
+  const result = await propertyService.getProperties(req.query);
   sendSuccess(res, result);
 });
 

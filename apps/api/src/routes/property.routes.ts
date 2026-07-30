@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import * as propertyController from '../controllers/property.controller';
-import { validate } from '../middlewares/validate';
+import { validate, validateQuery } from '../middlewares/validate';
 import { authenticate } from '../middlewares/auth';
 import { checkOwnership } from '../middlewares/ownership';
 import { upload } from '../middlewares/upload';
-import { createPropertySchema, updatePropertySchema } from '../validators/property.validator';
+import { createPropertySchema, updatePropertySchema, propertyQuerySchema } from '../validators/property.validator';
 
 const router = Router();
 
@@ -78,13 +78,41 @@ router.post(
  * @swagger
  * /properties:
  *   get:
- *     summary: Get all properties (basic list)
+ *     summary: Get properties with filters and pagination
  *     tags: [Properties]
+ *     parameters:
+ *       - in: query
+ *         name: city
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: min_price
+ *         schema:
+ *           type: number
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *           enum: [price_asc, price_desc, newest]
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: number
+ *           default: 20
+ *       - in: query
+ *         name: cursor
+ *         schema:
+ *           type: string
+ *           description: Base64 encoded cursor for keyset pagination
  *     responses:
  *       200:
  *         description: List of properties
  */
-router.get('/', propertyController.getProperties);
+router.get('/', validateQuery(propertyQuerySchema), propertyController.getProperties);
 
 /**
  * @swagger
