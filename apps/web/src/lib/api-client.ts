@@ -1,78 +1,124 @@
-// ============================================
-// SouzaVista Frontend — API Client
-// Centralized fetch wrapper for backend communication
-// ============================================
+import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
-interface FetchOptions extends RequestInit {
-  token?: string;
-}
+export const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
 
-class ApiClient {
-  private baseUrl: string;
+// Helper to manage tokens in localStorage (client-side only)
+export const tokenManager = {
+  getAccessToken: () => (typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null),
+  getRefreshToken: () => (typeof window !== 'undefined' ? localStorage.getItem('refreshToken') : null),
+  setTokens: (access: string, refresh: string) => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('accessToken', access);
+      localStorage.setItem('refreshToken', refresh);
+    }
+  },
+  clearTokens: () => {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
+    }
+  },
+};
 
-  constructor(baseUrl: string) {
-    this.baseUrl = baseUrl;
-  }
+// 1. Request Interceptor: Attach Access Token
+apiClient.interceptors.request.use(
+  (config: InternalAxiosRequestConfig) => {
+    const token = tokenManager.getAccessToken();
+    if (token && config.headers) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
-  private async request<T>(endpoint: string, options: FetchOptions = {}): Promise<T> {
-    const { token, headers, ...rest } = options;
+// 2. Response Interceptor: Auto-Refresh on 401
+let isRefreshing = false;
+let failedQueue: Array<{ resolve: (value?: unknown) => void; reject: (reason?: any) => void }> = [];
 
-    const config: RequestInit = {
-      ...rest,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token && { Authorization: `Bearer ${token}` }),
-        ...headers,
-      },
-    };
+const processQueue = (error: any, token: string | null = null) => {
+  failedQueue.forEach((prom) => {
+    if (error) {
+      prom.reject(error);
+    } else {
+      prom.resolve(token);
+    }
+  });
+  failedQueue = [];
+};
 
-    const response = await fetch(`${this.baseUrl}${endpoint}`, config);
-    const data = await response.json();
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error: AxiosError) => {
+    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
-    if (!response.ok) {
-      throw new ApiError(data.error || 'An error occurred', response.status, data.details);
+    // If error is 401 and we haven't already retried this request
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
+      // If the failed request was the refresh token request itself, abort to prevent loop
+      if (originalRequest.url?.includes('/auth/refresh')) {
+        tokenManager.clearTokens();
+        // Redirect to login or emit event
+        if (typeof window !== 'undefined') window.dispatchEvent(new Event('auth:logout'));
+        return Promise.reject(error);
+      }
+
+      if (isRefreshing) {
+        // If already refreshing, wait for it to finish and retry
+        return new Promise((resolve, reject) => {
+          failedQueue.push({ resolve, reject });
+        })
+          .then((token) => {
+            if (originalRequest.headers) {
+              originalRequest.headers.Authorization = `Bearer ${token}`;
+            }
+            return apiClient(originalRequest);
+          })
+          .catch((err) => Promise.reject(err));
+      }
+
+      originalRequest._retry = true;
+      isRefreshing = true;
+
+      const refreshToken = tokenManager.getRefreshToken();
+      if (!refreshToken) {
+        isRefreshing = false;
+        tokenManager.clearTokens();
+        if (typeof window !== 'undefined') window.dispatchEvent(new Event('auth:logout'));
+        return Promise.reject(error);
+      }
+
+      try {
+        // Call the refresh endpoint directly using axios to avoid interceptor loop
+        const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
+          refreshToken,
+        });
+
+        const { accessToken, refreshToken: newRefreshToken } = response.data.data;
+        tokenManager.setTokens(accessToken, newRefreshToken);
+
+        if (originalRequest.headers) {
+          originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+        }
+
+        processQueue(null, accessToken);
+        return apiClient(originalRequest);
+      } catch (refreshError) {
+        processQueue(refreshError, null);
+        tokenManager.clearTokens();
+        if (typeof window !== 'undefined') window.dispatchEvent(new Event('auth:logout'));
+        return Promise.reject(refreshError);
+      } finally {
+        isRefreshing = false;
+      }
     }
 
-    return data;
+    return Promise.reject(error);
   }
-
-  async get<T>(endpoint: string, options?: FetchOptions): Promise<T> {
-    return this.request<T>(endpoint, { ...options, method: 'GET' });
-  }
-
-  async post<T>(endpoint: string, body?: unknown, options?: FetchOptions): Promise<T> {
-    return this.request<T>(endpoint, {
-      ...options,
-      method: 'POST',
-      body: body ? JSON.stringify(body) : undefined,
-    });
-  }
-
-  async put<T>(endpoint: string, body?: unknown, options?: FetchOptions): Promise<T> {
-    return this.request<T>(endpoint, {
-      ...options,
-      method: 'PUT',
-      body: body ? JSON.stringify(body) : undefined,
-    });
-  }
-
-  async delete<T>(endpoint: string, options?: FetchOptions): Promise<T> {
-    return this.request<T>(endpoint, { ...options, method: 'DELETE' });
-  }
-}
-
-export class ApiError extends Error {
-  status: number;
-  details?: Array<{ field: string; message: string }>;
-
-  constructor(message: string, status: number, details?: Array<{ field: string; message: string }>) {
-    super(message);
-    this.status = status;
-    this.details = details;
-    Object.setPrototypeOf(this, ApiError.prototype);
-  }
-}
-
-export const api = new ApiClient(API_BASE_URL);
+);
