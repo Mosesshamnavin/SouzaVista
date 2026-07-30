@@ -5,8 +5,58 @@ import { authenticate } from '../middlewares/auth';
 import { checkOwnership } from '../middlewares/ownership';
 import { upload } from '../middlewares/upload';
 import { createPropertySchema, updatePropertySchema, propertyQuerySchema } from '../validators/property.validator';
+import { createInquirySchema } from '../validators/inquiry.validator';
+import * as inquiryController from '../controllers/inquiry.controller';
 
 const router = Router();
+
+// ... existing code ...
+
+/**
+ * @swagger
+ * /properties/{propertyId}/inquiries:
+ *   post:
+ *     summary: Send an inquiry for a property
+ *     tags: [Properties, Inquiries]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: propertyId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [message, contact_phone]
+ *             properties:
+ *               message:
+ *                 type: string
+ *                 minLength: 10
+ *                 maxLength: 1000
+ *               contact_phone:
+ *                 type: string
+ *     responses:
+ *       201:
+ *         description: Inquiry sent
+ *       400:
+ *         description: Cannot inquire own property / Validation error
+ *       404:
+ *         description: Property not found
+ *       429:
+ *         description: Rate limit / Duplicate inquiry
+ */
+router.post(
+  '/:propertyId/inquiries',
+  authenticate,
+  validate(createInquirySchema),
+  inquiryController.createInquiry
+);
 
 /**
  * @swagger

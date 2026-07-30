@@ -31,4 +31,8 @@ router.use('/auth', authRoutes);
 import propertyRoutes from './property.routes';
 router.use('/properties', propertyRoutes);
 
+// Inquiry routes
+import inquiryRoutes from './inquiry.routes';
+router.use('/inquiries', inquiryRoutes);
+
 export default router;

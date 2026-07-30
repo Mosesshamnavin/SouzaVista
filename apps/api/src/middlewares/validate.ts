@@ -37,7 +37,12 @@ export function validate(schema: ZodSchema) {
 export function validateQuery(schema: ZodSchema) {
   return (req: Request, _res: Response, next: NextFunction) => {
     try {
-      req.query = schema.parse(req.query) as typeof req.query;
+      Object.defineProperty(req, 'query', {
+        value: schema.parse(req.query),
+        writable: true,
+        enumerable: true,
+        configurable: true
+      });
       next();
     } catch (err) {
       if (err instanceof ZodError) {

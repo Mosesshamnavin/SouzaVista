@@ -64,7 +64,7 @@ app.use(errorHandler);
 const server = app.listen(env.API_PORT, () => {
   console.info(`
   ╔═════════════════════════════════════════════╗
-  ║     🏠 SouzaVista API Server                ║
+  ║          🏠 SouzaVista API Server           ║
   ║                                             ║
   ║  ➜ API:    http://localhost:${env.API_PORT}/api        ║
   ║  ➜ Docs:   http://localhost:${env.API_PORT}/api-docs   ║
