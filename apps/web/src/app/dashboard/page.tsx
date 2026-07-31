@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { apiClient } from '@/lib/api-client';
 import PropertyCard from '@/components/PropertyCard';
-import { Loader2, Plus, Edit, Trash2, Mail, MessageSquare } from 'lucide-react';
+import { Loader2, Plus, Edit, Trash2, Mail, MessageSquare, Home } from 'lucide-react';
 import Link from 'next/link';
 
 type Tab = 'properties' | 'leads' | 'sent';

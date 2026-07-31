@@ -1,76 +1,131 @@
+'use client';
+
 import Link from 'next/link';
-import { Search, Home as HomeIcon, MapPin, Key } from 'lucide-react';
+import { Search, MapPin, Building2, TrendingUp, DollarSign } from 'lucide-react';
+import { HeroHighlight, Highlight } from '@/components/ui/hero-highlight';
+import { BentoGrid, BentoGridItem } from '@/components/ui/bento-grid';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 export default function Home() {
+  const router = useRouter();
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      router.push(`/properties?search=${encodeURIComponent(searchQuery)}`);
+    } else {
+      router.push('/properties');
+    }
+  };
+
+  const trendingItems = [
+    {
+      title: "Luxury Villas in Goa",
+      description: "Explore beachfront properties and private pools.",
+      header: <img src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=2000&auto=format&fit=crop" alt="Villa" className="flex-1 w-full h-full min-h-[10rem] object-cover rounded-xl" />,
+      icon: <Building2 className="h-4 w-4 text-neutral-500" />,
+      link: "/properties?property_type=villa",
+    },
+    {
+      title: "High-Rise Apartments in Mumbai",
+      description: "Live above the clouds with stunning city views.",
+      header: <img src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?q=80&w=2000&auto=format&fit=crop" alt="Apartment" className="flex-1 w-full h-full min-h-[10rem] object-cover rounded-xl" />,
+      icon: <TrendingUp className="h-4 w-4 text-neutral-500" />,
+      link: "/properties?city=Mumbai",
+    },
+    {
+      title: "Affordable Housing in Pune",
+      description: "Great neighborhoods perfect for families and IT professionals.",
+      header: <img src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?q=80&w=2000&auto=format&fit=crop" alt="House" className="flex-1 w-full h-full min-h-[10rem] object-cover rounded-xl" />,
+      icon: <DollarSign className="h-4 w-4 text-neutral-500" />,
+      link: "/properties?city=Pune",
+    },
+    {
+      title: "Commercial Spaces in Bangalore",
+      description: "Set up your startup in the Silicon Valley of India.",
+      header: <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=2000&auto=format&fit=crop" alt="Commercial" className="flex-1 w-full h-full min-h-[10rem] object-cover rounded-xl" />,
+      icon: <MapPin className="h-4 w-4 text-neutral-500" />,
+      link: "/properties?property_type=commercial",
+    },
+  ];
+
   return (
     <div className="flex flex-col gap-16 pb-16">
-      {/* Hero Section */}
-      <section className="relative -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-24 lg:py-32 bg-blue-900 text-white overflow-hidden">
-        <div className="absolute inset-0 opacity-50">
-          <img 
-            src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?ixlib=rb-4.0.3&auto=format&fit=crop&w=2075&q=80" 
-            alt="Luxury home" 
-            className="w-full h-full object-cover"
-          />
-        </div>
-        <div className="relative z-10 max-w-3xl">
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-6">
-            Find your next perfect place with ease.
-          </h1>
-          <p className="text-xl sm:text-2xl text-blue-100 mb-10 max-w-2xl">
-            SouzaVista is the premier real estate platform for finding apartments, houses, and villas that match your lifestyle.
-          </p>
-          
-          <div className="bg-white p-2 rounded-lg shadow-xl flex flex-col sm:flex-row gap-2 max-w-2xl">
-            <div className="flex-1 flex items-center bg-gray-50 rounded-md px-4 py-3 border border-gray-200">
-              <Search className="h-5 w-5 text-gray-400 mr-2" />
-              <input 
-                type="text" 
-                placeholder="Search by city, locality, or keyword..." 
-                className="bg-transparent border-none outline-none w-full text-gray-900 placeholder-gray-500"
-              />
+      {/* Animated Hero Section */}
+      <section className="-mx-4 sm:-mx-6 lg:-mx-8">
+        <HeroHighlight containerClassName="h-[35rem] sm:h-[40rem] rounded-b-3xl">
+          <div className="flex flex-col items-center justify-center max-w-4xl px-4 text-center">
+            <h1 className="text-4xl sm:text-5xl lg:text-7xl font-extrabold text-white tracking-tight mb-8">
+              Discover your perfect <br></br><Highlight>dream home.</Highlight>
+            </h1>
+            <p className="text-lg sm:text-xl text-gray-300 mb-10 max-w-2xl mx-auto font-medium">
+              Join thousands of buyers and renters on SouzaVista, the fastest-growing real estate platform in India.
+            </p>
+            
+            {/* Search Bar Overlay */}
+            <form onSubmit={handleSearch} className="w-full max-w-3xl bg-white/80 backdrop-blur-xl p-3 sm:p-4 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-white flex flex-col sm:flex-row gap-3">
+              <div className="flex-1 flex items-center bg-gray-50/50 rounded-xl px-4 py-3 border border-gray-100 transition-colors focus-within:bg-white focus-within:border-blue-200 focus-within:ring-4 focus-within:ring-blue-50">
+                <Search className="h-5 w-5 text-blue-500 mr-3" />
+                <input 
+                  type="text" 
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search by city, locality, or landmark..." 
+                  className="bg-transparent border-none outline-none w-full text-gray-900 placeholder-gray-400 font-medium"
+                />
+              </div>
+              <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-xl transition-all shadow-md hover:shadow-lg active:scale-95 whitespace-nowrap">
+                Search Properties
+              </button>
+            </form>
+            
+            <div className="mt-8 flex gap-4 text-sm font-medium text-gray-500">
+              <span>Popular:</span>
+              <Link href="/properties?city=Mumbai" className="hover:text-blue-600 transition-colors">Mumbai</Link>
+              <Link href="/properties?city=Bangalore" className="hover:text-blue-600 transition-colors">Bangalore</Link>
+              <Link href="/properties?city=Delhi" className="hover:text-blue-600 transition-colors">Delhi</Link>
             </div>
-            <Link 
-              href="/properties" 
-              className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-md font-medium text-center transition-colors flex items-center justify-center whitespace-nowrap"
-            >
-              Search Properties
-            </Link>
           </div>
-        </div>
+        </HeroHighlight>
       </section>
 
-      {/* Features Section */}
-      <section className="py-8">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-gray-900">Why choose SouzaVista?</h2>
-          <p className="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">We provide the most accurate, up-to-date real estate listings and a seamless user experience.</p>
+      {/* Bento Grid Section */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full mt-8">
+        <div className="mb-10 text-center">
+          <h2 className="text-3xl font-bold text-gray-900">Trending Collections</h2>
+          <p className="text-gray-500 mt-2">Explore the most sought-after properties right now.</p>
         </div>
         
-        <div className="grid md:grid-cols-3 gap-8">
-          <div className="bg-white p-8 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
-            <div className="bg-blue-100 w-12 h-12 rounded-lg flex items-center justify-center mb-6">
-              <HomeIcon className="h-6 w-6 text-blue-600" />
+        <BentoGrid className="max-w-5xl mx-auto">
+          {trendingItems.map((item, i) => (
+            <div key={i} className={i === 0 || i === 3 ? "md:col-span-2" : ""}>
+              <Link href={item.link} className="block h-full">
+                <BentoGridItem
+                  title={item.title}
+                  description={item.description}
+                  header={item.header}
+                  icon={item.icon}
+                  className="h-full border-gray-100 hover:border-blue-100 transition-colors cursor-pointer bg-white"
+                />
+              </Link>
             </div>
-            <h3 className="text-xl font-bold text-gray-900 mb-3">Extensive Listings</h3>
-            <p className="text-gray-600">Access thousands of verified properties updated daily across top cities in India.</p>
-          </div>
-          
-          <div className="bg-white p-8 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
-            <div className="bg-blue-100 w-12 h-12 rounded-lg flex items-center justify-center mb-6">
-              <MapPin className="h-6 w-6 text-blue-600" />
-            </div>
-            <h3 className="text-xl font-bold text-gray-900 mb-3">Advanced Search</h3>
-            <p className="text-gray-600">Find exactly what you're looking for with our powerful filtering and mapping tools.</p>
-          </div>
-          
-          <div className="bg-white p-8 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
-            <div className="bg-blue-100 w-12 h-12 rounded-lg flex items-center justify-center mb-6">
-              <Key className="h-6 w-6 text-blue-600" />
-            </div>
-            <h3 className="text-xl font-bold text-gray-900 mb-3">Direct Contact</h3>
-            <p className="text-gray-600">Connect directly with property owners and agents without unnecessary middlemen.</p>
-          </div>
+          ))}
+        </BentoGrid>
+      </section>
+
+      {/* Call to Action */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full mt-12">
+        <div className="bg-gradient-to-br from-blue-900 to-blue-800 rounded-3xl p-12 text-center text-white shadow-2xl relative overflow-hidden">
+          <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
+          <h2 className="text-3xl sm:text-4xl font-bold mb-4 relative z-10">Are you a property owner?</h2>
+          <p className="text-blue-100 mb-8 max-w-2xl mx-auto text-lg relative z-10">
+            List your property on SouzaVista today and connect with thousands of verified buyers and tenants directly. Zero hidden fees.
+          </p>
+          <Link href="/register" className="inline-block bg-white text-blue-900 font-bold py-4 px-10 rounded-xl hover:bg-gray-50 transition-all shadow-lg hover:shadow-xl active:scale-95 relative z-10">
+            Post Property for Free
+          </Link>
         </div>
       </section>
     </div>

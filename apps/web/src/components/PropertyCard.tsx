@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Bed, Bath, Square, MapPin } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 interface PropertyCardProps {
   property: {
@@ -13,14 +14,15 @@ interface PropertyCardProps {
     area_sqft: number;
     property_type: string;
     listing_type: string;
-    images?: string[];
+  primary_image_url?: string;
   };
 }
 
 export default function PropertyCard({ property }: PropertyCardProps) {
-  // Use a placeholder if no images are provided
-  const imageUrl = property.images && property.images.length > 0 
-    ? `http://localhost:5000/uploads/${property.images[0]}`
+  // Use a placeholder if no image is provided
+  // Backend list API returns primary_image_url, while detail API returns images array
+  const imageUrl = property.primary_image_url 
+    ? `http://localhost:5000${property.primary_image_url}`
     : 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=1073&q=80';
 
   // Format currency (Indian Rupee style)
@@ -31,60 +33,68 @@ export default function PropertyCard({ property }: PropertyCardProps) {
   }).format(property.price);
 
   return (
-    <Link href={`/properties/${property.id}`} className="group block h-full">
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md transition-shadow h-full flex flex-col">
+    <Link href={`/properties/${property.id}`} className="block h-full perspective-1000">
+      <motion.div 
+        whileHover={{ y: -8, scale: 1.01 }}
+        transition={{ type: "spring", stiffness: 300, damping: 20 }}
+        className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl hover:shadow-blue-900/5 transition-shadow duration-300 h-full flex flex-col group"
+      >
         {/* Image Container */}
         <div className="relative h-48 sm:h-56 w-full overflow-hidden">
-          <img 
+          <motion.img 
+            whileHover={{ scale: 1.05 }}
+            transition={{ duration: 0.4 }}
             src={imageUrl} 
             alt={property.title} 
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+            className="w-full h-full object-cover"
           />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+          
           <div className="absolute top-4 left-4 flex gap-2">
-            <span className="bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
+            <span className="bg-white/90 backdrop-blur-md text-blue-900 text-xs font-bold px-3 py-1.5 rounded-full uppercase tracking-wider shadow-sm border border-white/20">
               For {property.listing_type}
             </span>
-            <span className="bg-gray-900/80 backdrop-blur-sm text-white text-xs font-medium px-3 py-1 rounded-full shadow-sm capitalize">
+            <span className="bg-gray-900/70 backdrop-blur-md text-white text-xs font-medium px-3 py-1.5 rounded-full shadow-sm capitalize border border-white/10">
               {property.property_type}
             </span>
           </div>
         </div>
 
         {/* Content Container */}
-        <div className="p-5 flex flex-col flex-grow">
+        <div className="p-5 flex flex-col flex-grow bg-white z-10 relative">
           <div className="mb-2">
-            <h3 className="text-lg font-bold text-gray-900 line-clamp-1 group-hover:text-blue-600 transition-colors">
+            <h3 className="text-lg font-bold text-gray-900 line-clamp-1 group-hover:text-blue-600 transition-colors duration-200">
               {property.title}
             </h3>
-            <p className="flex items-center text-gray-500 text-sm mt-1">
-              <MapPin className="h-4 w-4 mr-1 text-gray-400" />
+            <p className="flex items-center text-gray-500 text-sm mt-1.5 font-medium">
+              <MapPin className="h-4 w-4 mr-1 text-blue-500" />
               <span className="line-clamp-1">{property.locality}, {property.city}</span>
             </p>
           </div>
 
           <div className="mt-auto">
-            <div className="text-2xl font-bold text-blue-600 mb-4">
+            <div className="text-2xl font-extrabold text-gray-900 mb-4 tracking-tight">
               {formattedPrice}
-              {property.listing_type === 'rent' && <span className="text-sm font-normal text-gray-500">/mo</span>}
+              {property.listing_type === 'rent' && <span className="text-sm font-medium text-gray-500 ml-1">/mo</span>}
             </div>
 
             <div className="grid grid-cols-3 gap-2 border-t border-gray-100 pt-4">
-              <div className="flex items-center text-gray-600 text-sm">
-                <Bed className="h-4 w-4 mr-1 text-gray-400" />
+              <div className="flex items-center text-gray-600 text-sm font-medium">
+                <Bed className="h-4 w-4 mr-1.5 text-gray-400" />
                 <span>{property.bedrooms} Beds</span>
               </div>
-              <div className="flex items-center text-gray-600 text-sm border-l border-gray-100 pl-2">
-                <Bath className="h-4 w-4 mr-1 text-gray-400" />
+              <div className="flex items-center text-gray-600 text-sm font-medium border-l border-gray-100 pl-2">
+                <Bath className="h-4 w-4 mr-1.5 text-gray-400" />
                 <span>{property.bathrooms} Baths</span>
               </div>
-              <div className="flex items-center text-gray-600 text-sm border-l border-gray-100 pl-2">
-                <Square className="h-4 w-4 mr-1 text-gray-400" />
+              <div className="flex items-center text-gray-600 text-sm font-medium border-l border-gray-100 pl-2">
+                <Square className="h-4 w-4 mr-1.5 text-gray-400" />
                 <span>{property.area_sqft} sqft</span>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </motion.div>
     </Link>
   );
 }
