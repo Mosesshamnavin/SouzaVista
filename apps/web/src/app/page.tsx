@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Search, MapPin, Building2, TrendingUp, DollarSign } from 'lucide-react';
+import { Search, MapPin, Building2, TrendingUp, IndianRupee } from 'lucide-react';
 import { HeroHighlight, Highlight } from '@/components/ui/hero-highlight';
 import { BentoGrid, BentoGridItem } from '@/components/ui/bento-grid';
 import { useRouter } from 'next/navigation';
@@ -39,7 +39,7 @@ export default function Home() {
       title: "Affordable Housing in Pune",
       description: "Great neighborhoods perfect for families and IT professionals.",
       header: <img src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?q=80&w=2000&auto=format&fit=crop" alt="House" className="flex-1 w-full h-full min-h-[10rem] object-cover rounded-xl" />,
-      icon: <DollarSign className="h-4 w-4 text-neutral-500" />,
+      icon: <IndianRupee className="h-4 w-4 text-neutral-500" />,
       link: "/properties?city=Pune",
     },
     {
@@ -57,6 +57,9 @@ export default function Home() {
       <section className="-mx-4 sm:-mx-6 lg:-mx-8">
         <HeroHighlight containerClassName="h-[35rem] sm:h-[40rem] rounded-b-3xl">
           <div className="flex flex-col items-center justify-center max-w-4xl px-4 text-center">
+            <div className="mb-6 inline-flex items-center rounded-full border-2 border-blue-400/50 bg-blue-400/20 px-6 py-2 text-lg font-bold text-blue-100 backdrop-blur-md shadow-[0_0_15px_rgba(37,99,235,0.5)]">
+              SouzaVista
+            </div>
             <h1 className="text-4xl sm:text-5xl lg:text-7xl font-extrabold text-white tracking-tight mb-8">
               Discover your perfect <br></br><Highlight>dream home.</Highlight>
             </h1>
@@ -64,20 +67,20 @@ export default function Home() {
               Join thousands of buyers and renters on SouzaVista, the fastest-growing real estate platform in India.
             </p>
             
-            {/* Search Bar Overlay */}
-            <form onSubmit={handleSearch} className="w-full max-w-3xl bg-white/80 backdrop-blur-xl p-3 sm:p-4 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-white flex flex-col sm:flex-row gap-3">
-              <div className="flex-1 flex items-center bg-gray-50/50 rounded-xl px-4 py-3 border border-gray-100 transition-colors focus-within:bg-white focus-within:border-blue-200 focus-within:ring-4 focus-within:ring-blue-50">
-                <Search className="h-5 w-5 text-blue-500 mr-3" />
-                <input 
-                  type="text" 
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+            {/* Premium Pill Search Bar */}
+            <form onSubmit={handleSearch} className="w-full max-w-3xl bg-white p-2 rounded-full shadow-2xl flex flex-col sm:flex-row items-center gap-2 border border-gray-100">
+              <div className="flex-1 flex items-center px-4 w-full">
+                <Search className="h-5 w-5 text-gray-400 mr-3 flex-shrink-0" />
+                  <input 
+                    type="text" 
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search by city, locality, or landmark..." 
-                  className="bg-transparent border-none outline-none w-full text-gray-900 placeholder-gray-400 font-medium"
-                />
-              </div>
-              <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-xl transition-all shadow-md hover:shadow-lg active:scale-95 whitespace-nowrap">
-                Search Properties
+                  className="bg-transparent border-none outline-none w-full text-gray-900 placeholder-gray-400 font-medium text-lg py-3 focus:ring-0"
+                  />
+                </div>
+              <button type="submit" className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full transition-all hover:shadow-lg active:scale-95 whitespace-nowrap">
+                Search
               </button>
             </form>
             
@@ -117,7 +120,7 @@ export default function Home() {
 
       {/* Call to Action */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full mt-12">
-        <div className="bg-gradient-to-br from-blue-900 to-blue-800 rounded-3xl p-12 text-center text-white shadow-2xl relative overflow-hidden">
+        <div className="bg-gradient-to-br from-blue-700 to-blue-600 rounded-3xl p-12 text-center text-white shadow-2xl relative overflow-hidden">
           <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
           <h2 className="text-3xl sm:text-4xl font-bold mb-4 relative z-10">Are you a property owner?</h2>
           <p className="text-blue-100 mb-8 max-w-2xl mx-auto text-lg relative z-10">

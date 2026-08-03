@@ -46,6 +46,13 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  
+  /* Premium Blue Overrides */
+  --color-blue-50: #f0f4f8;
+  --color-blue-100: #d9e2ec;
+  --color-blue-500: #243b53;
+  --color-blue-600: #102a43; /* Premium dark navy blue */
+  --color-blue-700: #0a192f; /* Darker hover state */
 }
 
 :root {

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
-import { Search, Filter, Loader2 } from 'lucide-react';
+import { Search, Filter, Loader2, ChevronUp, ChevronDown } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
 import PropertyCard from '@/components/PropertyCard';
 
@@ -33,6 +33,7 @@ function PropertiesContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
 
   // Filter states
   const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || '');
@@ -103,17 +104,26 @@ function PropertiesContent() {
   };
 
   return (
-    <div className="flex flex-col lg:flex-row gap-8">
-      {/* Sidebar Filters */}
-      <aside className="w-full lg:w-72 flex-shrink-0">
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 sticky top-24">
-          <div className="flex items-center gap-2 mb-6 pb-4 border-b border-gray-100">
-            <Filter className="h-5 w-5 text-gray-700" />
-            <h2 className="text-lg font-bold text-gray-900">Filters</h2>
+    <div className="flex flex-col gap-8">
+      {/* Top Filter Bar */}
+      <aside className="w-full">
+        <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 lg:bg-transparent lg:p-0 lg:border-none lg:shadow-none">
+          {/* Mobile Filter Header */}
+          <div 
+            className="flex items-center justify-between gap-2 cursor-pointer lg:hidden"
+            onClick={() => setIsMobileFiltersOpen(!isMobileFiltersOpen)}
+          >
+            <div className="flex items-center gap-2">
+              <Filter className="h-5 w-5 text-gray-700" />
+              <h2 className="text-lg font-bold text-gray-900">Filters</h2>
+            </div>
+            <div className="text-gray-500">
+              {isMobileFiltersOpen ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
+            </div>
           </div>
 
-          <form onSubmit={handleSearchSubmit} className="space-y-6">
-            <div>
+          <form onSubmit={handleSearchSubmit} className={`space-y-6 ${isMobileFiltersOpen ? 'block pt-4 border-t border-gray-100 mt-4' : 'hidden'} lg:flex lg:flex-row lg:flex-wrap lg:items-end lg:gap-4 lg:space-y-0 lg:pt-0 lg:border-0 lg:mt-0`}>
+            <div className="lg:flex-1 lg:min-w-[150px]">
               <label className="block text-sm font-medium text-gray-700 mb-2">Keywords</label>
               <div className="relative">
                 <input
@@ -127,7 +137,7 @@ function PropertiesContent() {
               </div>
             </div>
 
-            <div>
+            <div className="lg:flex-1 lg:min-w-[150px]">
               <label className="block text-sm font-medium text-gray-700 mb-2">City</label>
               <CustomSelect
                 value={city}
@@ -143,7 +153,7 @@ function PropertiesContent() {
               />
             </div>
 
-            <div>
+            <div className="lg:flex-1 lg:min-w-[150px]">
               <label className="block text-sm font-medium text-gray-700 mb-2">Property Type</label>
               <CustomSelect
                 value={propertyType}
@@ -159,7 +169,7 @@ function PropertiesContent() {
               />
             </div>
 
-            <div>
+            <div className="lg:flex-1 lg:min-w-[150px]">
               <label className="block text-sm font-medium text-gray-700 mb-2">Listing Type</label>
               <CustomSelect
                 value={listingType}
@@ -172,7 +182,7 @@ function PropertiesContent() {
               />
             </div>
 
-            <div>
+            <div className="lg:flex-1 lg:min-w-[150px]">
               <label className="block text-sm font-medium text-gray-700 mb-2">Min Price (₹)</label>
               <input
                 type="number"
@@ -185,7 +195,7 @@ function PropertiesContent() {
 
             <button
               type="submit"
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md transition-colors"
+              className="w-full lg:w-auto bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-6 rounded-md transition-colors h-[42px]"
             >
               Apply Filters
             </button>
