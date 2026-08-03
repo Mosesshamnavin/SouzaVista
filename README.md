@@ -2,6 +2,8 @@
 
 A scalable, high-performance real estate listing platform built as a Fullstack Technical Assignment. This platform is inspired by major real estate portals like 99acres and NoBroker, designed to handle 50,000+ property records efficiently with advanced filtering, keyset pagination, and full-text search.
 
+![Sample Output](./sample-output.png)
+
 ## Tech Stack
 
 **Frontend:**
