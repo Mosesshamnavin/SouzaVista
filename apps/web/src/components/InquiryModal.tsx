@@ -105,8 +105,12 @@ export default function InquiryModal({ propertyId, propertyTitle, isOpen, onClos
                   type="tel" 
                   required
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="e.g. +91 98765 43210"
+                  onChange={(e) => {
+                    const onlyNums = e.target.value.replace(/\D/g, '');
+                    if (onlyNums.length <= 10) setPhone(onlyNums);
+                  }}
+                  maxLength={10}
+                  placeholder="e.g. 9876543210"
                   className="w-full border border-gray-300 rounded-lg py-2.5 px-3 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>

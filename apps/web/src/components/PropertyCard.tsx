@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 import { Bed, Bath, Square, MapPin } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -19,11 +21,30 @@ interface PropertyCardProps {
 }
 
 export default function PropertyCard({ property }: PropertyCardProps) {
-  // Use a placeholder if no image is provided
-  // Backend list API returns primary_image_url, while detail API returns images array
+  // List of beautiful real-estate placeholder images
+  const DUMMY_IMAGES = [
+    'https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=1073&q=80',
+    'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?ixlib=rb-4.0.3&auto=format&fit=crop&w=1075&q=80',
+    'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?ixlib=rb-4.0.3&auto=format&fit=crop&w=1170&q=80',
+    'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?ixlib=rb-4.0.3&auto=format&fit=crop&w=1170&q=80',
+    'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?ixlib=rb-4.0.3&auto=format&fit=crop&w=1170&q=80',
+    'https://images.unsplash.com/photo-1518780664697-55e3ad937233?ixlib=rb-4.0.3&auto=format&fit=crop&w=1065&q=80',
+    'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?ixlib=rb-4.0.3&auto=format&fit=crop&w=1170&q=80',
+    'https://images.unsplash.com/photo-1600573472591-ee6b68d14c68?ixlib=rb-4.0.3&auto=format&fit=crop&w=1170&q=80',
+    'https://images.unsplash.com/photo-1583608205776-bfd35f0d9f83?ixlib=rb-4.0.3&auto=format&fit=crop&w=1170&q=80',
+    'https://images.unsplash.com/photo-1600566752355-35792bedcfea?ixlib=rb-4.0.3&auto=format&fit=crop&w=1170&q=80',
+  ];
+
+  // Deterministically select an image based on the property ID
+  const imageIndex = property.id 
+    ? parseInt(property.id.replace(/\D/g, '').slice(-4) || '0', 10) % DUMMY_IMAGES.length 
+    : 0;
+
+  const fallbackImage = DUMMY_IMAGES[imageIndex];
+
   const imageUrl = property.primary_image_url 
     ? `http://localhost:5000${property.primary_image_url}`
-    : 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=1073&q=80';
+    : fallbackImage;
 
   // Format currency (Indian Rupee style)
   const formattedPrice = new Intl.NumberFormat('en-IN', {

@@ -20,7 +20,10 @@ interface Property {
   images?: string[];
 }
 
-export default function PropertiesPage() {
+import { Suspense } from 'react';
+import CustomSelect from '@/components/CustomSelect';
+
+function PropertiesContent() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -126,47 +129,47 @@ export default function PropertiesPage() {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">City</label>
-              <select
+              <CustomSelect
                 value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="">Any City</option>
-                <option value="Mumbai">Mumbai</option>
-                <option value="Delhi">Delhi</option>
-                <option value="Bangalore">Bangalore</option>
-                <option value="Pune">Pune</option>
-                <option value="Chennai">Chennai</option>
-              </select>
+                onChange={setCity}
+                options={[
+                  { value: '', label: 'Any City' },
+                  { value: 'Mumbai', label: 'Mumbai' },
+                  { value: 'Delhi', label: 'Delhi' },
+                  { value: 'Bangalore', label: 'Bangalore' },
+                  { value: 'Pune', label: 'Pune' },
+                  { value: 'Chennai', label: 'Chennai' },
+                ]}
+              />
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Property Type</label>
-              <select
+              <CustomSelect
                 value={propertyType}
-                onChange={(e) => setPropertyType(e.target.value)}
-                className="w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="">Any Type</option>
-                <option value="apartment">Apartment</option>
-                <option value="house">House</option>
-                <option value="villa">Villa</option>
-                <option value="commercial">Commercial</option>
-                <option value="plot">Plot</option>
-              </select>
+                onChange={setPropertyType}
+                options={[
+                  { value: '', label: 'Any Type' },
+                  { value: 'apartment', label: 'Apartment' },
+                  { value: 'house', label: 'House' },
+                  { value: 'villa', label: 'Villa' },
+                  { value: 'commercial', label: 'Commercial' },
+                  { value: 'plot', label: 'Plot' },
+                ]}
+              />
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Listing Type</label>
-              <select
+              <CustomSelect
                 value={listingType}
-                onChange={(e) => setListingType(e.target.value)}
-                className="w-full border border-gray-300 rounded-md py-2 px-3 focus:ring-blue-500 focus:border-blue-500"
-              >
-                <option value="">Buy & Rent</option>
-                <option value="sale">For Sale</option>
-                <option value="rent">For Rent</option>
-              </select>
+                onChange={setListingType}
+                options={[
+                  { value: '', label: 'Buy & Rent' },
+                  { value: 'sale', label: 'For Sale' },
+                  { value: 'rent', label: 'For Rent' },
+                ]}
+              />
             </div>
 
             <div>
@@ -192,22 +195,23 @@ export default function PropertiesPage() {
 
       {/* Property Grid */}
       <div className="flex-1">
-        <div className="flex justify-between items-center mb-6">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
           <h1 className="text-2xl font-bold text-gray-900">
             {properties.length > 0 ? 'Available Properties' : 'No properties found'}
           </h1>
           
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-500">Sort by:</span>
-            <select
+          <div className="flex items-center gap-3 w-full sm:w-auto mt-2 sm:mt-0 justify-between sm:justify-end">
+            <span className="text-sm font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">Sort by:</span>
+            <CustomSelect
               value={sort}
-              onChange={(e) => setSort(e.target.value)}
-              className="border-none bg-transparent text-gray-900 font-medium focus:ring-0 cursor-pointer"
-            >
-              <option value="newest">Newest First</option>
-              <option value="price_asc">Price: Low to High</option>
-              <option value="price_desc">Price: High to Low</option>
-            </select>
+              onChange={setSort}
+              className="w-[180px] sm:w-48"
+              options={[
+                { value: 'newest', label: 'Newest First' },
+                { value: 'price_asc', label: 'Price: Low to High' },
+                { value: 'price_desc', label: 'Price: High to Low' },
+              ]}
+            />
           </div>
         </div>
 
@@ -251,5 +255,13 @@ export default function PropertiesPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function PropertiesPage() {
+  return (
+    <Suspense fallback={<div className="flex justify-center py-24"><Loader2 className="h-8 w-8 text-blue-600 animate-spin" /></div>}>
+      <PropertiesContent />
+    </Suspense>
   );
 }
