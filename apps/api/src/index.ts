@@ -19,7 +19,9 @@ import fs from 'fs';
 const app = express();
 
 // --- Security Middleware ---
-app.use(helmet());
+app.use(helmet({
+  crossOriginResourcePolicy: false,
+}));
 app.use(
   cors({
     origin: env.CORS_ORIGIN,

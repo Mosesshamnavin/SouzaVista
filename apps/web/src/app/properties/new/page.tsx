@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Upload, X, Loader2, Home, MapPin, IndianRupee } from 'lucide-react';
+import Link from 'next/link';
+import { Upload, X, Loader2, Home, MapPin, IndianRupee, ArrowLeft } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
 import { useAuth } from '@/context/AuthContext';
 import CustomSelect from '@/components/CustomSelect';
@@ -87,7 +88,14 @@ export default function CreatePropertyPage() {
       const newPropertyId = response.data.data.id;
       router.push(`/properties/${newPropertyId}`);
     } catch (err: any) {
-      setError(err.response?.data?.error || err.message || 'Failed to create property');
+      if (err.response?.data?.details) {
+        const detailsStr = err.response.data.details
+          .map((d: any) => d.message)
+          .join(', ');
+        setError(`Validation failed: ${detailsStr}`);
+      } else {
+        setError(err.response?.data?.error || err.message || 'Failed to create property');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -99,21 +107,32 @@ export default function CreatePropertyPage() {
     return null;
   }
 
+  const handleInvalid = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError('Please fill in all required fields. Scroll up to check for missing information.');
+  };
+
   return (
-    <div className="max-w-4xl mx-auto px-4 py-12">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">List Your Property</h1>
-        <p className="text-gray-500 mt-2">Fill in the details to publish your property listing to the world.</p>
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="mb-8 flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">List Your Property</h1>
+          <p className="text-gray-500 mt-2">Fill in the details below to publish your property to thousands of buyers and tenants.</p>
+        </div>
+        <Link href="/dashboard" className="text-gray-500 hover:text-gray-700 flex items-center gap-2">
+          <ArrowLeft className="w-4 h-4" /> Back to Dashboard
+        </Link>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-8 bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
-        
-        {error && (
-          <div className="bg-red-50 text-red-700 p-4 rounded-xl border border-red-200 font-medium">
-            {error}
-          </div>
-        )}
+      {error && (
+        <div className="bg-red-50 text-red-700 p-4 rounded-xl mb-6 border border-red-200 flex items-start gap-3">
+          <X className="w-5 h-5 mt-0.5 flex-shrink-0" />
+          <p>{error}</p>
+        </div>
+      )}
 
+      <form onSubmit={handleSubmit} onInvalid={handleInvalid} className="space-y-8 bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-gray-100">
+        
         {/* Basic Details */}
         <div className="space-y-6">
           <h2 className="text-xl font-semibold text-gray-900 flex items-center gap-2">

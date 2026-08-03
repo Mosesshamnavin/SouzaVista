@@ -39,7 +39,7 @@ export default function PropertyGallery({ propertyId, title, listingType, proper
 
   const primaryImage = images?.find((img) => img.is_primary) || images?.[0];
   const initialImage = primaryImage 
-    ? `http://localhost:5000${primaryImage.url}`
+    ? (primaryImage.url.startsWith('http') ? primaryImage.url : `http://localhost:5000${primaryImage.url}`)
     : fallbackImage;
 
   const [activeImage, setActiveImage] = useState<string>(initialImage);
@@ -65,7 +65,7 @@ export default function PropertyGallery({ propertyId, title, listingType, proper
       {images && images.length > 1 && (
         <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
           {images.map((img, idx) => {
-            const url = `http://localhost:5000${img.url}`;
+            const url = img.url.startsWith('http') ? img.url : `http://localhost:5000${img.url}`;
             return (
               <button 
                 key={idx}

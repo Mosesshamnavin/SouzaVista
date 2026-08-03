@@ -43,7 +43,7 @@ export default function PropertyCard({ property }: PropertyCardProps) {
   const fallbackImage = DUMMY_IMAGES[imageIndex];
 
   const imageUrl = property.primary_image_url 
-    ? `http://localhost:5000${property.primary_image_url}`
+    ? (property.primary_image_url.startsWith('http') ? property.primary_image_url : `http://localhost:5000${property.primary_image_url}`)
     : fallbackImage;
 
   // Format currency (Indian Rupee style)
