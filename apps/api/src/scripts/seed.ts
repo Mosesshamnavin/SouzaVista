@@ -7,7 +7,7 @@ import path from 'path';
 dotenv.config({ path: path.resolve(__dirname, '../../../../.env') });
 
 async function seed() {
-  console.log('🌱 Starting DB seed (Target: 50,000 properties)...');
+  console.log('[START] Starting DB seed (Target: 50,000 properties)...');
   
   const client = await pool.connect();
   
@@ -32,7 +32,7 @@ async function seed() {
     const currentCount = parseInt(countRes.rows[0].count);
     
     if (currentCount >= 50000) {
-      console.log('✅ DB already has 50k+ properties. Skipping seed.');
+      console.log('[SKIP] DB already has 50k+ properties. Skipping seed.');
       return;
     }
 
@@ -63,10 +63,10 @@ async function seed() {
     `, [adminId, toInsert]);
 
     console.timeEnd('Seed duration');
-    console.log('✅ Seeding complete!');
+    console.log('[DONE] Seeding complete!');
 
   } catch (err) {
-    console.error('❌ Seeding failed:', err);
+    console.error('[ERROR] Seeding failed:', err);
   } finally {
     client.release();
     await pool.end();

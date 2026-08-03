@@ -7,7 +7,7 @@ dotenv.config({ path: path.resolve(__dirname, '../../../../.env') });
 async function analyze() {
   const client = await pool.connect();
   try {
-    console.log('📊 Running EXPLAIN ANALYZE on complex filter query (50k rows)...\n');
+    console.log('[INFO] Running EXPLAIN ANALYZE on complex filter query (50k rows)...\n');
 
     // 1. Complex Filter: City + Type + Price (Uses Composite Index)
     const res1 = await client.query(`

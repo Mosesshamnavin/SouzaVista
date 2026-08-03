@@ -92,7 +92,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
   const primaryImage = property.images?.find(img => img.is_primary) || property.images?.[0];
   const ogImage = primaryImage 
-    ? `http://localhost:5000${primaryImage.url}` 
+    ? (primaryImage.url.startsWith('http') ? primaryImage.url : `http://localhost:5000${primaryImage.url}`)
     : fallbackImage;
 
   return {

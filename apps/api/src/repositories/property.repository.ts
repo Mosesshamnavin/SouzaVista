@@ -133,17 +133,6 @@ export async function findAll(filters: any): Promise<{ data: PropertyListItem[];
     }
   }
 
-  if (sort === 'price_asc') {
-    if (decodedCursor) {
-      qb.where('(p.price, p.id) > (#, #)', decodedCursor.price);
-      // Wait, QueryBuilder needs to handle multiple params per # if we do it this way, 
-      // or we can just write it out. The QueryBuilder I wrote replaces `#` with `$N` sequentially.
-      // So `(p.price, p.id) > (#, #)` becomes `(p.price, p.id) > ($1, $2)` which is perfect.
-      // Ah, wait. QueryBuilder's `where` takes ONE value. Let me adjust to use whereRaw with manual params or update QueryBuilder.
-      // Let's just use whereRaw for the cursor to be safe, since it needs two params.
-    }
-  }
-
   // To keep it simple and safe, I will pass multiple values by calling `.where()` multiple times if needed, 
   // but row-value comparison `(A, B) > (valA, valB)` is cleanest. I will adjust the QueryBuilder logic directly in the repo for the cursor.
 
@@ -173,10 +162,10 @@ export async function findAll(filters: any): Promise<{ data: PropertyListItem[];
     // newest
     if (decodedCursor) {
       const { params } = qb.build();
-      const pIndex = params.length + 1;
-      const idIndex = params.length + 2;
-      qb.whereRaw(`(p.created_at, p.id) < ($${pIndex}::timestamptz, $${idIndex})`);
-      (qb as any).params.push(decodedCursor.created_at, decodedCursor.id);
+      const idIndex = params.length + 1;
+      // Use subquery to fetch exact DB timestamp, avoiding JS microsecond truncation issues
+      qb.whereRaw(`(p.created_at, p.id) < ((SELECT created_at FROM properties WHERE id = $${idIndex}), $${idIndex})`);
+      (qb as any).params.push(decodedCursor.id);
     }
   }
 
