@@ -187,6 +187,27 @@ router.get('/:id', propertyController.getPropertyDetail);
 
 /**
  * @swagger
+ * /properties/{id}/similar:
+ *   get:
+ *     summary: Get similar properties
+ *     tags: [Properties]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *     responses:
+ *       200:
+ *         description: List of similar properties
+ *       404:
+ *         description: Property not found
+ */
+router.get('/:id/similar', propertyController.getSimilarProperties);
+
+/**
+ * @swagger
  * /properties/{id}:
  *   put:
  *     summary: Update a property

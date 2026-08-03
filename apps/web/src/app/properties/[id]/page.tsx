@@ -1,11 +1,15 @@
-'use client';
+import { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { MapPin, Bed, Bath, Square, ChevronLeft } from 'lucide-react';
+import PropertyGallery from './PropertyGallery';
+import PropertyContact from './PropertyContact';
+import PropertyCard from '@/components/PropertyCard';
 
-import { useState, useEffect, use } from 'react';
-import { useRouter } from 'next/navigation';
-import { MapPin, Bed, Bath, Square, ChevronLeft, Image as ImageIcon, Loader2, MessageCircle } from 'lucide-react';
-import { apiClient } from '@/lib/api-client';
-import { useAuth } from '@/context/AuthContext';
-import InquiryModal from '@/components/InquiryModal';
+interface PropertyImage {
+  url: string;
+  is_primary: boolean;
+}
 
 interface Property {
   id: string;
@@ -22,75 +26,104 @@ interface Property {
   status: string;
   created_at: string;
   owner_id: string;
-  images?: { url: string; is_primary: boolean }[];
+  images?: PropertyImage[];
 }
 
-export default function PropertyDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  // Use React.use() to unwrap the params Promise as required by Next.js 15+ App Router
-  const resolvedParams = use(params);
-  const router = useRouter();
-  const { user } = useAuth();
-  
-  const [property, setProperty] = useState<Property | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  
-  const [activeImage, setActiveImage] = useState<string>('');
-  const [isModalOpen, setIsModalOpen] = useState(false);
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
 
-  useEffect(() => {
-    const fetchProperty = async () => {
-      try {
-        setIsLoading(true);
-        const response = await apiClient.get<any>(`/properties/${resolvedParams.id}`);
-        const data = response.data.data;
-        setProperty(data);
-        
-        if (data.images && data.images.length > 0) {
-          // Sort to find primary, fallback to first
-          const primary = data.images.find((img: any) => img.is_primary) || data.images[0];
-          setActiveImage(`http://localhost:5000${primary.url}`);
-        } else {
-          setActiveImage('https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=1073&q=80');
-        }
-      } catch (err: any) {
-        setError(err.message || 'Property not found');
-      } finally {
-        setIsLoading(false);
-      }
+async function getProperty(id: string): Promise<Property | null> {
+  try {
+    const res = await fetch(`${API_URL}/properties/${id}`, {
+      next: { revalidate: 60 } // Revalidate every minute
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json.data;
+  } catch (error) {
+    console.error('Failed to fetch property', error);
+    return null;
+  }
+}
+
+async function getSimilarProperties(id: string): Promise<Property[]> {
+  try {
+    const res = await fetch(`${API_URL}/properties/${id}/similar`, {
+      next: { revalidate: 60 }
+    });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return json.data || [];
+  } catch (error) {
+    console.error('Failed to fetch similar properties', error);
+    return [];
+  }
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const resolvedParams = await params;
+  const property = await getProperty(resolvedParams.id);
+  
+  if (!property) {
+    return {
+      title: 'Property Not Found - SouzaVista',
+      description: 'The property you are looking for does not exist.',
     };
-
-    fetchProperty();
-  }, [resolvedParams.id]);
-
-  const handleContactClick = () => {
-    if (!user) {
-      router.push('/login');
-      return;
-    }
-    setIsModalOpen(true);
-  };
-
-  if (isLoading) {
-    return (
-      <div className="flex justify-center items-center h-96">
-        <Loader2 className="h-12 w-12 text-blue-600 animate-spin" />
-      </div>
-    );
   }
 
-  if (error || !property) {
-    return (
-      <div className="text-center py-24">
-        <h2 className="text-2xl font-bold text-gray-900 mb-4">{error || 'Property not found'}</h2>
-        <button 
-          onClick={() => router.back()}
-          className="text-blue-600 hover:underline flex items-center justify-center mx-auto"
-        >
-          <ChevronLeft className="h-4 w-4 mr-1" /> Back to listings
-        </button>
-      </div>
-    );
+  // List of beautiful real-estate placeholder images
+  const DUMMY_IMAGES = [
+    'https://images.unsplash.com/photo-1560518883-ce09059eeffa?ixlib=rb-4.0.3&auto=format&fit=crop&w=1073&q=80',
+    'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?ixlib=rb-4.0.3&auto=format&fit=crop&w=1075&q=80',
+    'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?ixlib=rb-4.0.3&auto=format&fit=crop&w=1170&q=80',
+    'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?ixlib=rb-4.0.3&auto=format&fit=crop&w=1170&q=80',
+    'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?ixlib=rb-4.0.3&auto=format&fit=crop&w=1170&q=80',
+    'https://images.unsplash.com/photo-1518780664697-55e3ad937233?ixlib=rb-4.0.3&auto=format&fit=crop&w=1065&q=80',
+    'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?ixlib=rb-4.0.3&auto=format&fit=crop&w=1170&q=80',
+    'https://images.unsplash.com/photo-1600573472591-ee6b68d14c68?ixlib=rb-4.0.3&auto=format&fit=crop&w=1170&q=80',
+    'https://images.unsplash.com/photo-1583608205776-bfd35f0d9f83?ixlib=rb-4.0.3&auto=format&fit=crop&w=1170&q=80',
+    'https://images.unsplash.com/photo-1600566752355-35792bedcfea?ixlib=rb-4.0.3&auto=format&fit=crop&w=1170&q=80',
+  ];
+
+  const imageIndex = property.id 
+    ? parseInt(property.id.replace(/\D/g, '').slice(-4) || '0', 10) % DUMMY_IMAGES.length 
+    : 0;
+
+  const fallbackImage = DUMMY_IMAGES[imageIndex];
+
+  const primaryImage = property.images?.find(img => img.is_primary) || property.images?.[0];
+  const ogImage = primaryImage 
+    ? `http://localhost:5000${primaryImage.url}` 
+    : fallbackImage;
+
+  return {
+    title: `${property.title} | SouzaVista`,
+    description: property.description.substring(0, 160),
+    openGraph: {
+      title: property.title,
+      description: property.description.substring(0, 160),
+      images: [
+        {
+          url: ogImage,
+          width: 800,
+          height: 600,
+          alt: property.title,
+        }
+      ],
+    },
+  };
+}
+
+export default async function PropertyDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = await params;
+  
+  // Fetch property and similar properties in parallel
+  const [property, similarProperties] = await Promise.all([
+    getProperty(resolvedParams.id),
+    getSimilarProperties(resolvedParams.id)
+  ]);
+
+  if (!property) {
+    notFound();
   }
 
   const formattedPrice = new Intl.NumberFormat('en-IN', {
@@ -99,57 +132,27 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
     maximumFractionDigits: 0,
   }).format(property.price);
 
-  const isOwner = user?.id === property.owner_id;
-
   return (
-    <div className="pb-16">
-      <button 
-        onClick={() => router.back()}
-        className="text-gray-500 hover:text-gray-900 mb-6 flex items-center transition-colors"
+    <div className="pb-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+      <Link 
+        href="/properties"
+        className="inline-flex text-gray-500 hover:text-gray-900 mb-6 items-center transition-colors"
       >
-        <ChevronLeft className="h-4 w-4 mr-1" /> Back
-      </button>
+        <ChevronLeft className="h-4 w-4 mr-1" /> Back to listings
+      </Link>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Left Column - Images & Details */}
         <div className="lg:col-span-2 space-y-8">
           
-          {/* Main Image */}
-          <div className="bg-gray-100 rounded-2xl overflow-hidden aspect-video relative border border-gray-200 shadow-sm">
-            <img 
-              src={activeImage} 
-              alt={property.title} 
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute top-4 left-4 flex gap-2">
-              <span className="bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider shadow-sm">
-                For {property.listing_type}
-              </span>
-              <span className="bg-gray-900/80 backdrop-blur-sm text-white text-xs font-medium px-3 py-1 rounded-full shadow-sm capitalize">
-                {property.property_type}
-              </span>
-            </div>
-          </div>
-
-          {/* Thumbnail Gallery */}
-          {property.images && property.images.length > 1 && (
-            <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
-              {property.images.map((img, idx) => {
-                const url = `http://localhost:5000${img.url}`;
-                return (
-                  <button 
-                    key={idx}
-                    onClick={() => setActiveImage(url)}
-                    className={`flex-shrink-0 w-24 h-24 rounded-lg overflow-hidden border-2 transition-all ${
-                      activeImage === url ? 'border-blue-600 shadow-md' : 'border-transparent opacity-70 hover:opacity-100'
-                    }`}
-                  >
-                    <img src={url} alt="Thumbnail" className="w-full h-full object-cover" />
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          {/* Image Gallery Client Component */}
+          <PropertyGallery 
+            propertyId={property.id}
+            title={property.title}
+            listingType={property.listing_type}
+            propertyType={property.property_type}
+            images={property.images || []}
+          />
 
           {/* Header Info (Mobile) */}
           <div className="lg:hidden">
@@ -212,20 +215,11 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
                 </div>
               </div>
 
-              {isOwner ? (
-                <div className="bg-blue-50 text-blue-800 p-4 rounded-xl text-center border border-blue-100">
-                  <p className="font-medium">This is your property</p>
-                  <p className="text-sm mt-1 text-blue-600">Check your dashboard for leads.</p>
-                </div>
-              ) : (
-                <button 
-                  onClick={handleContactClick}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-4 rounded-xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 text-lg"
-                >
-                  <MessageCircle className="h-5 w-5" />
-                  Contact Owner
-                </button>
-              )}
+              <PropertyContact 
+                propertyId={property.id}
+                propertyTitle={property.title}
+                ownerId={property.owner_id}
+              />
             </div>
 
             {/* Quick Summary Card */}
@@ -254,17 +248,21 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
                 </li>
               </ul>
             </div>
-
           </div>
         </div>
       </div>
 
-      <InquiryModal 
-        propertyId={property.id} 
-        propertyTitle={property.title}
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-      />
+      {/* Similar Properties Section */}
+      {similarProperties.length > 0 && (
+        <div className="mt-16 border-t border-gray-200 pt-12">
+          <h2 className="text-2xl font-bold text-gray-900 mb-8">Similar Properties</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {similarProperties.map((prop) => (
+              <PropertyCard key={prop.id} property={prop as any} />
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

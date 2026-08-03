@@ -15,9 +15,9 @@ import { JwtPayload, User } from '@souzavista/shared';
 /**
  * Strip password_hash from user object before sending to client.
  */
-function sanitizeUser(user: { password_hash: string; [key: string]: unknown }): Omit<typeof user, 'password_hash'> {
+function sanitizeUser(user: any): User {
   const { password_hash: _, ...safe } = user;
-  return safe;
+  return safe as User;
 }
 
 /**

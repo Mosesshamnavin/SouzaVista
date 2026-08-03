@@ -49,6 +49,22 @@ export async function getPropertyDetail(id: string) {
   return property;
 }
 
+export async function getSimilarProperties(id: string) {
+  const property = await propertyRepo.findById(id);
+  if (!property) {
+    throw new AppError('Property not found', 404);
+  }
+
+  return await propertyRepo.findSimilar(
+    id,
+    property.city,
+    property.property_type,
+    property.listing_type,
+    property.price,
+    3 // limit to 3 similar properties
+  );
+}
+
 export async function updateProperty(
   id: string,
   data: UpdatePropertyInput,

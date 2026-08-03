@@ -270,3 +270,35 @@ export async function update(
 export async function softDelete(id: string): Promise<void> {
   await query(`UPDATE properties SET status = 'deleted' WHERE id = $1`, [id]);
 }
+
+/**
+ * Find similar properties based on city, property_type, and listing_type.
+ * Orders by price proximity to the target property.
+ */
+export async function findSimilar(
+  propertyId: string,
+  targetCity: string,
+  targetPropertyType: string,
+  targetListingType: string,
+  targetPrice: number,
+  limit: number = 3
+): Promise<PropertyListItem[]> {
+  const result = await query(
+    `SELECT 
+      p.id, p.title, p.city, p.locality, p.property_type, 
+      p.bedrooms, p.bathrooms, p.area_sqft, p.price, p.listing_type, 
+      p.status, p.created_at,
+      (SELECT url FROM property_images WHERE property_id = p.id AND is_primary = true LIMIT 1) as primary_image_url
+     FROM properties p
+     WHERE p.status = 'active'
+       AND p.id != $1
+       AND p.city = $2
+       AND p.property_type = $3
+       AND p.listing_type = $4
+     ORDER BY ABS(p.price - $5) ASC
+     LIMIT $6`,
+    [propertyId, targetCity, targetPropertyType, targetListingType, targetPrice, limit]
+  );
+  
+  return result.rows as PropertyListItem[];
+}

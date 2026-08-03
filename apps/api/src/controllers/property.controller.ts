@@ -31,6 +31,11 @@ export const getPropertyDetail = asyncHandler(async (req: Request, res: Response
   sendSuccess(res, result);
 });
 
+export const getSimilarProperties = asyncHandler(async (req: Request, res: Response) => {
+  const result = await propertyService.getSimilarProperties(req.params.id as string);
+  sendSuccess(res, result);
+});
+
 export const updateProperty = asyncHandler(async (req: Request, res: Response) => {
   // Ownership is checked by middleware, so we can just update
   const files = req.files as Express.Multer.File[];
